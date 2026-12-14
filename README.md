@@ -12,32 +12,18 @@ We'd love it if you could do this within the next week or so, but let me know if
 
 ---
 
-### Plan
-
-- Using golang write a **simple** web crawler
-- Focus on unit tests and simple design
-- Make commands for building and tests? or just use straight go commands?
-- Command line flags for configuration (fall back on default defined in file?)
-- Web fetcher with configurable retries
-- Use factories to allow for testing
-- Track visited urls to handle recursion
-- Output log and output files?
-
 ### Application Flow
 
-Modelled afer the Worker Pool design pattern: [gobyexample.com/worker-pools](https://gobyexample.com/worker-pools)
-
 - Main.go controls application flags overriding those set in confic if provided
-- Then creates the configured number of crawlers
-- Crawlers consume from the job channel
-  - Fetch the url for a given job
-  - Fetch the links contained within that page
-  - Add new unique links back to the job channel
-- Once the job channel is empty the application has crawled the root url to the configured depth and can exit
+- Kicks off first crawler with the root url
+- Crawlers fetch a url and the links in the response starting a new crawler for each new link
+  - ? Referencing the storage to ensure only new links are crawled
+  - ? Using flags to limit concurrent fetch requests
+- Program exits once work group is done, indicating there are no more links to be crawled
 
 ### Installation
 
-Requirements
+#### Requirements
 
 - Go version 1.27.5
 
@@ -56,7 +42,7 @@ Requirements
     - Introduce mocking to allow further flexability for testing
 - Structure
   - Move config file to cloud storage for non code release configuration changes
-  - Create consistent custom errors for ease of handling
-  - Implement custom logging or log/slog for controlled verboseness of logging
+  - Create consistent custom errors for ease of handling & testing
+  - Implement custom logging or log/slog package for controlled verboseness of logging
 - Functionality
-  - Introduce retring of failing url requests
+  - Headless web browser (eg. github.com/go-rod/rod) to combat javascript

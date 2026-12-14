@@ -9,6 +9,7 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/TGWTurner/MonzoWebCrawler/internal/config"
+	"github.com/TGWTurner/MonzoWebCrawler/internal/utils"
 )
 
 type Fetcher struct {
@@ -30,6 +31,8 @@ func (f *Fetcher) FetchLinksFromUrl(url string) (map[string]struct{}, error) {
 	}
 
 	defer res.Body.Close()
+	s, _ := io.ReadAll(res.Body) // REMOVE
+	log.Print(string(s))         // REMOVE
 
 	links, err := f.extractLinksFromResponse(res)
 	if err != nil {
@@ -45,44 +48,29 @@ func (f *Fetcher) FetchLinksFromUrl(url string) (map[string]struct{}, error) {
 // Returns http.Response
 func (f *Fetcher) fetchWithRetries(url string) (*http.Response, error) {
 	client := http.Client{
-		Timeout: time.Duration(f.conf.RequestTimeoutS()) * time.Second,
+		Timeout: time.Duration(f.conf.RequestTimeoutS) * time.Second,
 	}
+	maxRetries := f.conf.Retries
 
-	for attempt := 1; attempt <= f.conf.Retries(); attempt++ {
-		log.Printf("Attempting %d/%d request for URL: %s", attempt, f.conf.Retries(), url)
+	for attempt := 1; attempt <= maxRetries; attempt++ {
 		req, err := http.NewRequest("GET", url, nil)
 
 		if err != nil {
-			return nil, fmt.Errorf("Failed to request for URL: %s, err: %v", url, err)
+			return nil, fmt.Errorf("Attempt %d/%d: Failed to create request %v", attempt, maxRetries, err)
 		}
 
 		res, err := client.Do(req)
 
 		if res != nil && res.StatusCode == http.StatusOK {
-			log.Printf("Sucessfully retrieved URL: %s", url)
-
-			byteBody, _ := io.ReadAll(res.Body)
-			log.Print(string(byteBody))
-
+			log.Printf("Attempt %d/%d: Sucessfully retrieved URL: %s", attempt, maxRetries, url)
 			return res, nil
 		}
 
-		// if url not found return immediatetly
-		if res != nil && res.StatusCode == http.StatusNotFound {
-			return nil, fmt.Errorf("Url %s not found", url)
-		}
-
-		if err != nil {
-			log.Printf("Failed to fetch URL: %s, with error: %v", url, err)
-		}
-
-		log.Printf("Attempt %d/%d failed, retrying for URL: %s", attempt, f.conf.Retries(), url)
+		log.Printf("Attempt %d/%d: Failed to retrieve URL: %s", attempt, maxRetries, url)
 	}
 
-	return nil, fmt.Errorf("Failed to fetch url: %s", url)
+	return nil, fmt.Errorf("Attempt %d/%d Failed, not retrying", maxRetries, maxRetries)
 }
-
-var Flag struct{}
 
 // Given http response, returns unique map of strings of the links found at that url
 func (f *Fetcher) extractLinksFromResponse(res *http.Response) (map[string]struct{}, error) {
@@ -93,16 +81,12 @@ func (f *Fetcher) extractLinksFromResponse(res *http.Response) (map[string]struc
 		return nil, err
 	}
 
-	log.Print(doc)
-
 	// Uses map for easy uniqueness, empty struct to not require any further space
 	links := make(map[string]struct{})
 
 	doc.Find("a").Each(func(index int, element *goquery.Selection) {
-		log.Print("here")
 		if link, exists := element.Attr("href"); exists {
-			log.Printf("Found link %s", link)
-			links[link] = Flag
+			links[link] = utils.Flag
 		}
 	})
 

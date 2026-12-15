@@ -28,7 +28,6 @@ func (f *Fetcher) FetchLinksFromUrl(url string, fetchFlag chan struct{}) (map[st
 	res, err := f.fetchWithRetries(url)
 	<-fetchFlag
 	if err != nil {
-		log.Print(err)
 		return nil, err
 	}
 
@@ -71,7 +70,7 @@ func (f *Fetcher) fetchWithRetries(url string) (*http.Response, error) {
 		}
 
 		if res != nil {
-			log.Printf("No error but res: %v", res)
+			log.Printf("Failed to fetch link: %s, response: %v", url, res)
 		}
 	}
 

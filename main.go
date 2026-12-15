@@ -4,22 +4,25 @@ import (
 	"log"
 	"sync"
 
-	"github.com/TGWTurner/MonzoWebCrawler/internal/config"
 	"github.com/TGWTurner/MonzoWebCrawler/internal/crawler"
+	"github.com/TGWTurner/MonzoWebCrawler/internal/fetcher"
 	"github.com/TGWTurner/MonzoWebCrawler/internal/storage"
+	"github.com/TGWTurner/MonzoWebCrawler/internal/utils"
 )
 
 func main() {
 	// Get config
-	conf := &config.Config{
-		RootUrl:               "https://en.wikipedia.org",
-		Retries:               2,
-		RequestTimeoutS:       10,
-		MaxDepth:              2,
-		MaxConcurrentRequests: 10,
+	conf := utils.GetCommandInput()
+
+	if conf.RootUrl == "" {
+		log.Print("Setting root-url required for crawler to function")
+		return
 	}
 
 	store := storage.MakeStorage()
+	store.Store(conf.RootUrl)
+
+	fetcher := fetcher.MakeFetcher(conf)
 	fetchFlag := make(chan struct{}, conf.MaxConcurrentRequests)
 
 	// waitgroup to determine when the work has been done
@@ -29,7 +32,7 @@ func main() {
 
 	// Initialise first crawler
 	wg.Add(1)
-	crawler := crawler.MakeCrawler(conf, store, &wg)
+	crawler := crawler.MakeCrawler(conf, store, fetcher, &wg)
 	go crawler.Crawl(conf.RootUrl, 0, fetchFlag)
 
 	wg.Wait()
@@ -38,7 +41,4 @@ func main() {
 	// get visited routes from store
 	visited := store.RetrieveAll()
 	log.Printf("Found %d links", len(visited))
-	// for visit := range visited {
-	// 	log.Printf("visited %s", visit)
-	// }
 }

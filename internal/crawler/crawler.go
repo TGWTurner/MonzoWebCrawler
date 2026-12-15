@@ -6,25 +6,30 @@ import (
 	"sync"
 
 	"github.com/TGWTurner/MonzoWebCrawler/internal/config"
-	"github.com/TGWTurner/MonzoWebCrawler/internal/fetcher"
 	"github.com/TGWTurner/MonzoWebCrawler/internal/storage"
 )
 
 type Crawler struct {
 	config    *config.Config
-	url       string
 	storage   *storage.Storage
+	fetcher   iFetcher
 	waitgroup *sync.WaitGroup
+}
+
+type iFetcher interface {
+	FetchLinksFromUrl(url string, fetchFlag chan struct{}) (map[string]struct{}, error)
 }
 
 func MakeCrawler(
 	conf *config.Config,
 	storage *storage.Storage,
+	fetcher iFetcher,
 	waitgroup *sync.WaitGroup,
 ) *Crawler {
 	return &Crawler{
 		config:    conf,
 		storage:   storage,
+		fetcher:   fetcher,
 		waitgroup: waitgroup,
 	}
 }
@@ -34,11 +39,8 @@ func (c *Crawler) Crawl(url string, depth int, fetchFlag chan struct{}) {
 
 	log.Printf("Crawling link: %s", url)
 
-	// Create fetcher, can we just share a fetcher? (pass in so can provide fake version)
-	fetcher := fetcher.MakeFetcher(c.config)
-
 	// Crawl the url for
-	links, err := fetcher.FetchLinksFromUrl(url, fetchFlag)
+	links, err := c.fetcher.FetchLinksFromUrl(url, fetchFlag)
 	if err != nil {
 		log.Printf("Crawler failed to fetch, err: %v", err)
 		return
@@ -58,7 +60,6 @@ func (c *Crawler) Crawl(url string, depth int, fetchFlag chan struct{}) {
 			continue
 		}
 
-		// Store that we have considered this link
 		c.storage.Store(link)
 
 		// If link doenst have the root url, dont crawl
@@ -67,14 +68,17 @@ func (c *Crawler) Crawl(url string, depth int, fetchFlag chan struct{}) {
 			continue
 		}
 
-		if depth+1 > c.config.MaxDepth {
-			log.Printf("Max crawl depth reached")
-			continue
+		// If at max depth do not continue
+		maxDepth := c.config.MaxDepth
+		if maxDepth != 0 {
+			if depth+1 >= maxDepth {
+				log.Printf("Max crawl depth reached")
+				continue
+			}
 		}
 
 		// Start new go routine to crawl link
 		c.waitgroup.Add(1)
 		go c.Crawl(link, depth+1, fetchFlag)
-		// log.Printf("\t Would now crawl for link: %s", link)
 	}
 }

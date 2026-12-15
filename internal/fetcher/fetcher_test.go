@@ -12,7 +12,50 @@ import (
 	"github.com/TGWTurner/MonzoWebCrawler/internal/config"
 )
 
-func TestFetchWithRetries_Succeeds(t *testing.T) {
+func TestFetchLinksFromUrl_FetchesLinks(t *testing.T) {
+	// Setup
+	conf := &config.Config{
+		RootUrl: "",
+		Retries: 1,
+	}
+	fetchFlag := make(chan struct{}, 1)
+	fetcher := MakeFetcher(conf)
+
+	link1 := "https://website.co.uk/link1"
+	link2 := "https://website.co.uk/link2"
+	expectedLinks := []string{link1, link2}
+
+	expectedResponse := []byte(fmt.Sprintf(`<a href="%s" /><a href="%s" />`, link1, link2))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write(expectedResponse)
+	}))
+	defer server.Close()
+
+	// Act
+	links, err := fetcher.FetchLinksFromUrl(server.URL, fetchFlag)
+
+	// Assert
+	if err != nil {
+		t.Errorf("Got %v, Expected no error", err)
+	}
+
+	if err != nil {
+		t.Errorf("Got %v, Expected nil error", err)
+	}
+
+	if len(links) != len(expectedLinks) {
+		t.Errorf("Got %d links, Expected %d links", len(links), len(expectedLinks))
+	}
+
+	for _, expectedLink := range expectedLinks {
+		if _, exists := links[expectedLink]; !exists {
+			t.Errorf("Got no link, Expected to find link %s", expectedLink)
+		}
+	}
+}
+
+func TestFetchWithRetries_Fetches(t *testing.T) {
 	// Setup
 	conf := &config.Config{
 		RootUrl: "",

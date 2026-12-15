@@ -8,8 +8,6 @@ We would like to see your own implementation of a web crawler. Please do *not* u
 
 Ideally, write it as you would a production piece of code. This exercise is not meant to show us whether you can write code – we are more interested in how you design software. This means that we care less about a fancy UI or sitemap format, and more about how your program is structured: the trade-offs you've made, what behaviour the program exhibits, and your use of concurrency, test coverage, and so on.
 
-We'd love it if you could do this within the next week or so, but let me know if you'll need more time. Once you have submitted your task we will then schedule a 45 minute hangout with an engineer during which you'll share your screen and discuss your implementation.
-
 ---
 
 ### Application Flow
@@ -17,9 +15,10 @@ We'd love it if you could do this within the next week or so, but let me know if
 - Main.go controls application flags overriding those set in confic if provided
 - Kicks off first crawler with the root url
 - Crawlers fetch a url and the links in the response starting a new crawler for each new link
-  - References storage to only crawl links once
+  - References concurrent safe storage to only crawl links once
   - Uses a limited number of flags to limit concurrent fetch requests
 - Program exits once work group is done, indicating there are no more links to be crawled
+- Prints a summary of number of links visited
 
 ### Installation
 
@@ -29,13 +28,18 @@ We'd love it if you could do this within the next week or so, but let me know if
 
 #### Steps:
 
-1. Clone: `git clone https://github.com/TGWTurner/MonzoWebCrawler.git`
+1. Clone: `git clone https://github.com/TGWTurner/MonzoWebCrawler.git` / extract zip
 2. `cd MonzoWebCrawler`
 3. Run `go run main.go -`
+
+#### Tests: `go test ./...`
 
 ### Limitations
 
 - Spins up a new go routine for each new link, will get computationally heavy for well linked pages
+  - Introduce limits on number of go routines running waiting eg. worker-pool
+- Pure html implementation so cannot deal with complex js
+- Simple retry mechanism may lead to
 
 ### Future Improvements
 
@@ -49,5 +53,6 @@ We'd love it if you could do this within the next week or so, but let me know if
   - Move config file to cloud storage for non code release configuration changes
   - Create consistent custom errors for ease of handling & testing
   - Implement custom logging or log/slog package for controlled verboseness of logging
+    - And for providing to tests to capture log output rather than wrapper function in crawler_test
 - Functionality
   - Headless web browser (eg. github.com/go-rod/rod) to combat javascript

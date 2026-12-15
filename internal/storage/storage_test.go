@@ -10,10 +10,10 @@ func TestAddVisited_AddsToAndReturnsVisitedUrls(t *testing.T) {
 	link2 := "link2"
 
 	// Act
-	storage.AddVisited(link1)
-	storage.AddVisited(link2)
+	storage.Store(link1)
+	storage.Store(link2)
 
-	actualLinks := storage.GetVisited()
+	actualLinks := storage.RetrieveAll()
 
 	// Assert
 	expectedLinks := []string{link1, link2}
@@ -36,10 +36,10 @@ func TestAddVisited_MaintainsUniqueness(t *testing.T) {
 	link1 := "link1"
 
 	// Act
-	storage.AddVisited(link1)
-	storage.AddVisited(link1)
+	storage.Store(link1)
+	storage.Store(link1)
 
-	actualLinks := storage.GetVisited()
+	actualLinks := storage.RetrieveAll()
 
 	// Assert
 
@@ -59,8 +59,8 @@ func TestCheckVisited_ReturnsTrueWhenLinkPresent(t *testing.T) {
 	link1 := "link1"
 
 	// Act
-	storage.AddVisited(link1)
-	exists := storage.CheckVisited(link1)
+	storage.Store(link1)
+	exists := storage.Exists(link1)
 
 	// Assert
 
@@ -76,12 +76,10 @@ func TestCheckVisited_ReturnsFalseWhenLinkNotPresent(t *testing.T) {
 	link1 := "link1"
 
 	// Act
-	exists := storage.CheckVisited(link1)
+	exists := storage.Exists(link1)
 
 	// Assert
 	if exists {
-		t.Errorf("Got that link exists in storage, Expected link not to exist", exists)
+		t.Errorf("Got that link exists in storage, Expected link not to exist")
 	}
 }
-
-func TestAddVisited_ConcurrentSafe()

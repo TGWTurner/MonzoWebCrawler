@@ -1,11 +1,11 @@
 package config
 
 type Config struct {
-	RootUrl         string
-	MaxDepth        int
-	Retries         int
-	RequestTimeoutS int
-	Workers         int
+	RootUrl               string
+	Retries               int
+	RequestTimeoutS       int
+	MaxDepth              int
+	MaxConcurrentRequests int
 }
 
 // Fetch config from the config file

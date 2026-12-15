@@ -11,30 +11,34 @@ import (
 
 func main() {
 	// Get config
-	// fetch config from file
-	// take flags from input
 	conf := &config.Config{
-		RootUrl:         "https://www.reddit.com/r/algorithms/comments/835s3a/designing_a_crawler_to_extract_all_the_links_from/",
-		Retries:         2,
-		RequestTimeoutS: 10,
-		Workers:         5,
+		RootUrl:               "https://en.wikipedia.org",
+		Retries:               2,
+		RequestTimeoutS:       10,
+		MaxDepth:              2,
+		MaxConcurrentRequests: 10,
 	}
 
 	store := storage.MakeStorage()
+	fetchFlag := make(chan struct{}, conf.MaxConcurrentRequests)
 
 	// waitgroup to determine when the work has been done
 	var wg sync.WaitGroup
 
+	log.Printf("Initialising crawler with settings: %+v", conf)
+
 	// Initialise first crawler
 	wg.Add(1)
 	crawler := crawler.MakeCrawler(conf, store, &wg)
-	go crawler.Crawl(conf.RootUrl)
+	go crawler.Crawl(conf.RootUrl, 0, fetchFlag)
 
 	wg.Wait()
 
+	log.Print("Finished crawling!")
 	// get visited routes from store
-	visited := store.GetVisited()
-	for visit := range visited {
-		log.Printf("visited %s", visit)
-	}
+	visited := store.RetrieveAll()
+	log.Printf("Found %d links", len(visited))
+	// for visit := range visited {
+	// 	log.Printf("visited %s", visit)
+	// }
 }

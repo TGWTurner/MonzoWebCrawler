@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 
 	"github.com/TGWTurner/MonzoWebCrawler/internal/config"
@@ -116,6 +117,9 @@ func TestExtractLinksFromResponse_SuccessfullyExtractsLinks(t *testing.T) {
 			bytes.NewBufferString(
 				fmt.Sprintf(`<a href="%s" /><a href="%s" />`, link1, link2),
 			)),
+		Request: &http.Request{
+			URL: &url.URL{},
+		},
 	}
 	links, err := fetcher.extractLinksFromResponse(res)
 
@@ -152,6 +156,9 @@ func TestExtractLinksFromResponse_SucceedsWithDuplicateLinks(t *testing.T) {
 			bytes.NewBufferString(
 				fmt.Sprintf(`<a href="%s" /><a href="%s" />`, link1, link1),
 			)),
+		Request: &http.Request{
+			URL: &url.URL{},
+		},
 	}
 	links, err := fetcher.extractLinksFromResponse(res)
 
@@ -192,5 +199,120 @@ func TestExtractLinksFromResponse_SucceedsWithNoLinks(t *testing.T) {
 
 	if len(links) != 0 {
 		t.Errorf("Got %d, Expected no links", len(links))
+	}
+}
+
+func TestParseLink_ParsesLink(t *testing.T) {
+	// Setup
+	conf := &config.Config{}
+	fetcher := MakeFetcher(conf)
+
+	parentLink := ""
+	link := "https://www.example.co.uk/"
+
+	// Act
+	parsedLink, err := fetcher.parseLink(parentLink, link)
+
+	// Assert
+	if err != nil {
+		t.Errorf("Got %v, Expected nil error", err)
+	}
+
+	if parsedLink != link {
+		t.Errorf("Got %s, Expected %s", parsedLink, link)
+	}
+}
+
+func TestParseLink_ParsesRelativeLinkUsingParent(t *testing.T) {
+	// Setup
+	conf := &config.Config{}
+	fetcher := MakeFetcher(conf)
+
+	parentLink := "https://www.example.co.uk/"
+	link := "/page/subpage"
+
+	expectedLink := "https://www.example.co.uk/page/subpage"
+
+	// Act
+	parsedLink, err := fetcher.parseLink(parentLink, link)
+
+	// Assert
+	if err != nil {
+		t.Errorf("Got %v, Expected nil error", err)
+	}
+
+	if parsedLink != expectedLink {
+		t.Errorf("Got %s, Expected %s", parsedLink, expectedLink)
+	}
+}
+
+func TestParseLink_ParsesLinkAddingHttps(t *testing.T) {
+	// Setup
+	conf := &config.Config{}
+	fetcher := MakeFetcher(conf)
+
+	parentLink := "http://www.example.co.uk"
+	link := "/page/subpage"
+
+	expectedLink := "https://www.example.co.uk/page/subpage"
+
+	// Act
+	parsedLink, err := fetcher.parseLink(parentLink, link)
+
+	// Assert
+	if err != nil {
+		t.Errorf("Got %v, Expected nil error", err)
+	}
+
+	if parsedLink != expectedLink {
+		t.Errorf("Got %s, Expected %s", parsedLink, expectedLink)
+	}
+}
+
+func TestParseLink_ParsesLinkStrippingFragment(t *testing.T) {
+	// Setup
+	conf := &config.Config{}
+	fetcher := MakeFetcher(conf)
+
+	parentLink := ""
+	expectedLink := "https://www.example.co.uk/test"
+	fragment := "#fragment"
+
+	link := expectedLink + fragment
+
+	// Act
+	parsedLink, err := fetcher.parseLink(parentLink, link)
+
+	// Assert
+	if err != nil {
+		t.Errorf("Got %v, Expected nil error", err)
+	}
+
+	if parsedLink != expectedLink {
+		t.Errorf("Got %s, Expected %s", parsedLink, expectedLink)
+	}
+}
+
+func TestParseLink_ParsesLinkStrippingQuery(t *testing.T) {
+	// Setup
+	conf := &config.Config{}
+	fetcher := MakeFetcher(conf)
+
+	parentLink := ""
+	expectedLink := "https://www.example.co.uk/test"
+	query := "?query=yes"
+
+	link := expectedLink + query
+
+	// Act
+	parsedLink, err := fetcher.parseLink(parentLink, link)
+
+	// Assert
+	if err != nil {
+		t.Errorf("Got %v, Expected nil error", err)
+	}
+
+	if parsedLink != expectedLink {
+		t.Errorf("Got %s, Expected %s", parsedLink, expectedLink)
 	}
 }

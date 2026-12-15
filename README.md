@@ -17,8 +17,8 @@ We'd love it if you could do this within the next week or so, but let me know if
 - Main.go controls application flags overriding those set in confic if provided
 - Kicks off first crawler with the root url
 - Crawlers fetch a url and the links in the response starting a new crawler for each new link
-  - ? Referencing the storage to ensure only new links are crawled
-  - ? Using flags to limit concurrent fetch requests
+  - References storage to only crawl links once
+  - Uses a limited number of flags to limit concurrent fetch requests
 - Program exits once work group is done, indicating there are no more links to be crawled
 
 ### Installation
@@ -31,7 +31,11 @@ We'd love it if you could do this within the next week or so, but let me know if
 
 1. Clone: `git clone https://github.com/TGWTurner/MonzoWebCrawler.git`
 2. `cd MonzoWebCrawler`
-3. Run?
+3. Run `go run main.go -`
+
+### Limitations
+
+- Spins up a new go routine for each new link, will get computationally heavy for well linked pages
 
 ### Future Improvements
 
@@ -41,6 +45,7 @@ We'd love it if you could do this within the next week or so, but let me know if
   - Mocking
     - Introduce mocking to allow further flexability for testing
 - Structure
+  - Consider change to worker pool pattern to
   - Move config file to cloud storage for non code release configuration changes
   - Create consistent custom errors for ease of handling & testing
   - Implement custom logging or log/slog package for controlled verboseness of logging

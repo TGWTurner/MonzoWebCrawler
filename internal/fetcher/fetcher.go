@@ -2,9 +2,9 @@ package fetcher
 
 import (
 	"fmt"
-	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
@@ -23,29 +23,26 @@ func MakeFetcher(conf *config.Config) *Fetcher {
 	}
 }
 
-func (f *Fetcher) FetchLinksFromUrl(url string) (map[string]struct{}, error) {
+func (f *Fetcher) FetchLinksFromUrl(url string, fetchFlag chan struct{}) (map[string]struct{}, error) {
+	fetchFlag <- utils.Flag
 	res, err := f.fetchWithRetries(url)
+	<-fetchFlag
 	if err != nil {
 		log.Print(err)
 		return nil, err
 	}
 
 	defer res.Body.Close()
-	s, _ := io.ReadAll(res.Body) // REMOVE
-	log.Print(string(s))         // REMOVE
 
 	links, err := f.extractLinksFromResponse(res)
 	if err != nil {
-		log.Print(err)
 		return nil, err
 	}
-	log.Print(links)
+
 	return links, nil
 }
 
 // Fetch a given url with retries
-// Takes valid url string
-// Returns http.Response
 func (f *Fetcher) fetchWithRetries(url string) (*http.Response, error) {
 	client := http.Client{
 		Timeout: time.Duration(f.conf.RequestTimeoutS) * time.Second,
@@ -54,6 +51,8 @@ func (f *Fetcher) fetchWithRetries(url string) (*http.Response, error) {
 
 	for attempt := 1; attempt <= maxRetries; attempt++ {
 		req, err := http.NewRequest("GET", url, nil)
+		req.Header.Set("User-Agent", "Mozilla/5.0")
+		req.Header.Set("Accept", "text/html")
 
 		if err != nil {
 			return nil, fmt.Errorf("Attempt %d/%d: Failed to create request %v", attempt, maxRetries, err)
@@ -61,12 +60,19 @@ func (f *Fetcher) fetchWithRetries(url string) (*http.Response, error) {
 
 		res, err := client.Do(req)
 
+		if err != nil {
+			log.Printf("Attempt %d/%d: Failed to retrieve URL: %s, err: %v", attempt, maxRetries, url, err)
+			continue
+		}
+
 		if res != nil && res.StatusCode == http.StatusOK {
 			log.Printf("Attempt %d/%d: Sucessfully retrieved URL: %s", attempt, maxRetries, url)
 			return res, nil
 		}
 
-		log.Printf("Attempt %d/%d: Failed to retrieve URL: %s", attempt, maxRetries, url)
+		if res != nil {
+			log.Printf("No error but res: %v", res)
+		}
 	}
 
 	return nil, fmt.Errorf("Attempt %d/%d Failed, not retrying", maxRetries, maxRetries)
@@ -81,14 +87,47 @@ func (f *Fetcher) extractLinksFromResponse(res *http.Response) (map[string]struc
 		return nil, err
 	}
 
-	// Uses map for easy uniqueness, empty struct to not require any further space
 	links := make(map[string]struct{})
 
 	doc.Find("a").Each(func(index int, element *goquery.Selection) {
 		if link, exists := element.Attr("href"); exists {
-			links[link] = utils.Flag
+			parsedLink, err := f.parseLink(res.Request.URL.String(), link)
+
+			// Just log if cant parse a link
+			if err != nil {
+				log.Print(err)
+				return
+			}
+
+			links[parsedLink] = utils.Flag
 		}
 	})
 
 	return links, nil
+}
+
+// Given a link and its parent will return fully formed url or error
+func (f *Fetcher) parseLink(parentLink string, link string) (string, error) {
+	parsedLink, err := url.Parse(link)
+	if err != nil {
+		return "", fmt.Errorf("Failed to parse link %s, err: %v", link, err)
+	}
+
+	// No Scheme so link relative
+	if parsedLink.Scheme == "" {
+		parentUrl, err := url.Parse(parentLink)
+		if err != nil {
+			return "", fmt.Errorf("Failed to parse parent link %s, err: %v", parentLink, err)
+		}
+
+		parsedLink = parentUrl.ResolveReference(parsedLink)
+	}
+
+	// Force https
+	parsedLink.Scheme = "https"
+	// Remove possible query and fragment
+	parsedLink.RawQuery = ""
+	parsedLink.Fragment = ""
+
+	return parsedLink.String(), nil
 }

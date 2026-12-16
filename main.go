@@ -12,10 +12,10 @@ import (
 
 func main() {
 	// Get config
-	conf := utils.GetCommandInput()
+	conf, err := utils.GetCommandInput()
 
-	if conf.RootUrl == "" {
-		log.Print("Setting root-url required for crawler to function")
+	if err != nil {
+		log.Printf("Failed to fetch config, err: %v", err)
 		return
 	}
 
@@ -25,14 +25,19 @@ func main() {
 	fetcher := fetcher.MakeFetcher(conf)
 	fetchFlag := make(chan struct{}, conf.MaxConcurrentRequests)
 
-	// waitgroup to determine when the work has been done
+	// Waitgroup to determine when the finished crawling url and links to set depth
 	var wg sync.WaitGroup
 
 	log.Printf("Initialising crawler with settings: %+v", conf)
 
 	// Initialise first crawler
 	wg.Add(1)
-	crawler := crawler.MakeCrawler(conf, store, fetcher, &wg)
+	crawler, err := crawler.MakeCrawler(conf, store, fetcher, &wg)
+	if err != nil {
+		log.Print(err)
+		return
+	}
+
 	go crawler.Crawl(conf.RootUrl, 0, fetchFlag)
 
 	wg.Wait()

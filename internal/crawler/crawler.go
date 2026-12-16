@@ -1,7 +1,9 @@
 package crawler
 
 import (
+	"fmt"
 	"log"
+	"net/url"
 	"strings"
 	"sync"
 
@@ -10,10 +12,11 @@ import (
 )
 
 type Crawler struct {
-	config    *config.Config
-	storage   *storage.Storage
-	fetcher   iFetcher
-	waitgroup *sync.WaitGroup
+	config        *config.Config
+	storage       *storage.Storage
+	fetcher       iFetcher
+	waitgroup     *sync.WaitGroup
+	parsedRootUrl *url.URL
 }
 
 type iFetcher interface {
@@ -25,33 +28,40 @@ func MakeCrawler(
 	storage *storage.Storage,
 	fetcher iFetcher,
 	waitgroup *sync.WaitGroup,
-) *Crawler {
-	return &Crawler{
-		config:    conf,
-		storage:   storage,
-		fetcher:   fetcher,
-		waitgroup: waitgroup,
+) (*Crawler, error) {
+	parsedRootUrl, err := url.Parse(conf.RootUrl)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to parse rootUrl, err: %v", err)
 	}
+
+	return &Crawler{
+		config:        conf,
+		storage:       storage,
+		fetcher:       fetcher,
+		waitgroup:     waitgroup,
+		parsedRootUrl: parsedRootUrl,
+	}, nil
 }
 
-func (c *Crawler) Crawl(url string, depth int, fetchFlag chan struct{}) {
+func (c *Crawler) Crawl(parentLink string, depth int, fetchFlag chan struct{}) {
 	defer c.waitgroup.Done()
 
-	log.Printf("Crawling link: %s", url)
+	log.Printf("Crawling link: %s", parentLink)
 
 	// Crawl the url for
-	links, err := c.fetcher.FetchLinksFromUrl(url, fetchFlag)
+	links, err := c.fetcher.FetchLinksFromUrl(parentLink, fetchFlag)
 	if err != nil {
 		log.Printf("Crawler failed to fetch, err: %v", err)
 		return
 	}
 
 	if len(links) == 0 {
-		log.Printf("Sucessfully crawled %s with no links", url)
+		log.Printf("Sucessfully crawled %s with no links", parentLink)
 		return
 	}
 
-	log.Printf("Sucessfully crawled %s for %d links", url, len(links))
+	log.Printf("Sucessfully crawled %s for %d links", parentLink, len(links))
 
 	for link := range links {
 		// If link already in store, dont crawl
@@ -60,10 +70,17 @@ func (c *Crawler) Crawl(url string, depth int, fetchFlag chan struct{}) {
 			continue
 		}
 
-		c.storage.Store(link)
+		// If link doenst contain the root url, dont crawl
+		parsedLink, err := url.Parse(link)
+		if err != nil {
+			log.Printf("Failed to parse current link, err: %v", err)
+			return
+		}
 
-		// If link doenst have the root url, dont crawl
-		if !strings.HasPrefix(link, c.config.RootUrl) {
+		c.storage.Store(link)
+		log.Printf("Found url: %s for the first time", link)
+
+		if c.parsedRootUrl.Host != parsedLink.Host || !strings.Contains(parsedLink.Path, c.parsedRootUrl.Path) {
 			log.Printf("Link %v not on root domain, not crawling", link)
 			continue
 		}

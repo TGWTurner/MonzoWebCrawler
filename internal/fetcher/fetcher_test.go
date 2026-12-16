@@ -25,7 +25,7 @@ func TestFetchLinksFromUrl_FetchesLinks(t *testing.T) {
 	link2 := "https://website.co.uk/link2"
 	expectedLinks := []string{link1, link2}
 
-	expectedResponse := []byte(fmt.Sprintf(`<a href="%s" /><a href="%s" />`, link1, link2))
+	expectedResponse := fmt.Appendf(nil, `<a href="%s" /><a href="%s" />`, link1, link2)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		w.Write(expectedResponse)

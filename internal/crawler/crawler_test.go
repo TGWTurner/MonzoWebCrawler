@@ -32,6 +32,24 @@ func captureOutput(f func(), waitgroup *sync.WaitGroup) string {
 	return buf.String()
 }
 
+func TestMakeCrawler_ErrorsWithBadRootUrl(t *testing.T) {
+	// Setup
+	config := &config.Config{
+		RootUrl: "im not a link",
+	}
+	store := storage.MakeStorage()
+	mFetcher := &mockFetcher{}
+	var waitgroup sync.WaitGroup
+
+	// Act
+	_, err := MakeCrawler(config, store, mFetcher, &waitgroup)
+
+	// Assert
+	if err == nil {
+		t.Errorf("Got no error, Expected err: Failed to parse rootUrl")
+	}
+}
+
 func TestCrawler_OnlyCrawlsLinkOnce(t *testing.T) {
 	// Setup
 	link1 := "link1"
@@ -46,7 +64,7 @@ func TestCrawler_OnlyCrawlsLinkOnce(t *testing.T) {
 	fetchFlag := make(chan struct{}, 1)
 	var waitgroup sync.WaitGroup
 
-	crawler := MakeCrawler(config, store, mFetcher, &waitgroup)
+	crawler, _ := MakeCrawler(config, store, mFetcher, &waitgroup)
 
 	// Act
 	waitgroup.Add(1)
@@ -82,7 +100,7 @@ func TestCrawler_ExitsWhenNoLinks(t *testing.T) {
 	fetchFlag := make(chan struct{}, 1)
 	var waitgroup sync.WaitGroup
 
-	crawler := MakeCrawler(config, store, mFetcher, &waitgroup)
+	crawler, _ := MakeCrawler(config, store, mFetcher, &waitgroup)
 
 	// Act
 	waitgroup.Add(1)
@@ -106,8 +124,8 @@ func TestCrawler_ExitsWhenNoLinks(t *testing.T) {
 
 func TestCrawler_DoesntCrawlNonRootDomainLinks(t *testing.T) {
 	// Setup
-	link1 := "link1"
-	link2 := "link2"
+	link1 := "http://www.firstsite.com/link1"
+	link2 := "http://www.othersite.com/link2"
 	fetchResponse := map[string]struct{}{link2: utils.Flag}
 
 	config := &config.Config{
@@ -119,7 +137,7 @@ func TestCrawler_DoesntCrawlNonRootDomainLinks(t *testing.T) {
 	fetchFlag := make(chan struct{}, 1)
 	var waitgroup sync.WaitGroup
 
-	crawler := MakeCrawler(config, store, mFetcher, &waitgroup)
+	crawler, _ := MakeCrawler(config, store, mFetcher, &waitgroup)
 
 	// Act
 	waitgroup.Add(1)
@@ -155,7 +173,7 @@ func TestCrawler_StopsAtMaxDepth(t *testing.T) {
 	fetchFlag := make(chan struct{}, 1)
 	var waitgroup sync.WaitGroup
 
-	crawler := MakeCrawler(config, store, mFetcher, &waitgroup)
+	crawler, _ := MakeCrawler(config, store, mFetcher, &waitgroup)
 
 	// Act
 	waitgroup.Add(1)

@@ -12,7 +12,7 @@ Ideally, write it as you would a production piece of code. This exercise is not 
 
 ### Application Flow
 
-- Main.go controls application flags overriding those set in confic if provided
+- Main.go controls application flags overriding those set in config if provided
 - Kicks off first crawler with the root url
 - Crawlers fetch a url and the links in the response starting a new crawler for each new link
   - References concurrent safe storage to only crawl links once
@@ -39,7 +39,7 @@ Ideally, write it as you would a production piece of code. This exercise is not 
 - Spins up a new go routine for each new link, will get computationally heavy for well linked pages
   - Introduce limits on number of go routines running waiting eg. worker-pool
 - Pure html implementation so cannot deal with complex js
-- Simple retry mechanism may lead to
+- Simple retry mechanism may lead to crawler being blocked or missing following up on temporary failed fetches
 
 ### Future Improvements
 
@@ -49,7 +49,7 @@ Ideally, write it as you would a production piece of code. This exercise is not 
   - Mocking
     - Introduce mocking to allow further flexability for testing
 - Structure
-  - Consider change to worker pool pattern to
+  - Consider change to worker pool pattern to improve control of number of go routines running at once and to introduce auto scaling as needed
   - Move config file to cloud storage for non code release configuration changes
   - Create consistent custom errors for ease of handling & testing
   - Implement custom logging or log/slog package for controlled verboseness of logging

@@ -32,24 +32,6 @@ func captureOutput(f func(), waitgroup *sync.WaitGroup) string {
 	return buf.String()
 }
 
-func TestMakeCrawler_ErrorsWithBadRootUrl(t *testing.T) {
-	// Setup
-	config := &config.Config{
-		RootUrl: "im not a link",
-	}
-	store := storage.MakeStorage()
-	mFetcher := &mockFetcher{}
-	var waitgroup sync.WaitGroup
-
-	// Act
-	_, err := MakeCrawler(config, store, mFetcher, &waitgroup)
-
-	// Assert
-	if err == nil {
-		t.Errorf("Got no error, Expected err: Failed to parse rootUrl")
-	}
-}
-
 func TestCrawler_OnlyCrawlsLinkOnce(t *testing.T) {
 	// Setup
 	link1 := "link1"

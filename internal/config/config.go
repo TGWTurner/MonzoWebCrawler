@@ -8,7 +8,6 @@ type Config struct {
 	MaxConcurrentRequests int
 }
 
-// Fetch config from the config file
 func FetchConfig() (*Config, error) {
 	return &Config{}, nil
 }

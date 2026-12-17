@@ -44,6 +44,7 @@ func MakeCrawler(
 	}, nil
 }
 
+// Given a link, fetches the link, getting contained links and creates further go routines for each relevant link
 func (c *Crawler) Crawl(parentLink string, depth int, fetchFlag chan struct{}) {
 	defer c.waitgroup.Done()
 

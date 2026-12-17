@@ -30,7 +30,7 @@ Ideally, write it as you would a production piece of code. This exercise is not 
 
 1. Clone: `git clone https://github.com/TGWTurner/MonzoWebCrawler.git` / extract zip
 2. `cd MonzoWebCrawler`
-3. Run `go run main.go -url=https://crawlme.monzo.com`
+3. Run `go run main.go -url="https://crawlme.monzo.com"`
 
 #### Tests:
 

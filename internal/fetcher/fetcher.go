@@ -23,6 +23,7 @@ func MakeFetcher(conf *config.Config) *Fetcher {
 	}
 }
 
+// Given an url, waits for channel availability, fetches url and extracts links from the response
 func (f *Fetcher) FetchLinksFromUrl(url string, fetchFlag chan struct{}) (map[string]struct{}, error) {
 	fetchFlag <- utils.Flag
 	res, err := f.fetchWithRetries(url)
@@ -92,7 +93,7 @@ func (f *Fetcher) extractLinksFromResponse(res *http.Response) (map[string]struc
 		if link, exists := element.Attr("href"); exists {
 			parsedLink, err := f.parseLink(res.Request.URL.String(), link)
 
-			// Just log if cant parse a link
+			// Dont error if cnnot parse a given link
 			if err != nil {
 				log.Print(err)
 				return

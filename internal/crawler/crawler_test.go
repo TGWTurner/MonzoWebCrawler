@@ -22,6 +22,7 @@ func (mf *mockFetcher) FetchLinksFromUrl(url string, fetchFlag chan struct{}) (m
 	return mf.Response, nil
 }
 
+// Capture the print output from a given function, waiting for it to complete resetting to the default out.
 func captureOutput(f func(), waitgroup *sync.WaitGroup) string {
 	var buf bytes.Buffer
 	log.SetOutput(&buf)

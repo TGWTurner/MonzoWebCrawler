@@ -11,6 +11,7 @@ import (
 
 var Flag struct{}
 
+// Extract from flag package provided user inputs, validating url provided
 func GetCommandInput() (*config.Config, error) {
 	rootUrl := flag.String("url", "", "Root url for starting web crawler with")
 	retries := flag.Int("retries", 2, "Number of times to try fetching a url")
